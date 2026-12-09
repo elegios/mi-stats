@@ -35,14 +35,14 @@ external externalBetaLogPdf : Float -> Float -> Float -> Float
 external externalBetaSample ! : Float -> Float -> Float
 let betaLogPdf : Float -> Float -> Float -> Float = lam alpha. lam beta. lam x.
   -- for continuity purposes
-  if or 
-    (and (eqf x 0.) (eqf alpha 1.)) 
+  if or
+    (and (eqf x 0.) (eqf alpha 1.))
     (and (eqf x 1.) (eqf beta 1.)) then
       if and (eqf x 0.) (eqf alpha 1.) then
         log beta
       else
         log alpha
-  else 
+  else
     externalBetaLogPdf x alpha beta
 let betaPdf : Float -> Float -> Float -> Float = lam alpha. lam beta. lam x.
   exp (betaLogPdf alpha beta x)
@@ -67,7 +67,7 @@ let chiSquareLogPdf : Float -> Float -> Float = lam nu. lam x.
   -- for continuity purposes
   if (and (eqf x 0.) (eqf nu 2.)) then
       log 0.5
-  else 
+  else
     if (eqf x inf) then
       negf inf
     else
@@ -113,7 +113,7 @@ let gammaLogPdf : Float -> Float -> Float -> Float = lam alpha. lam beta. lam x.
         log beta
       else
         negf inf
-  else 
+  else
     externalGammaLogPdf x alpha beta
 let gammaPdf : Float -> Float -> Float -> Float = lam alpha. lam beta. lam x.
   exp (gammaLogPdf alpha beta x)
@@ -123,13 +123,19 @@ let gammaCdf : Float -> Float -> Float -> Float = lam alpha. lam beta. lam x.
 let gammaSample = lam alpha:Float. lam beta:Float.
   externalGammaSample alpha beta
 
--- Multinomial
+-- Multinomial, with event probabilities ps and number of trials n
 external externalMultinomialLogPmf : [Int] -> [Float] -> Float
 external externalMultinomialSample ! : [Float] -> Int -> [Int]
-let multinomialLogPmf : [Float] -> [Int] -> Float =
-  lam ps. lam x. externalMultinomialLogPmf x ps
-let multinomialPmf : [Float] -> [Int] -> Float =
-  lam ps. lam x. exp (multinomialLogPmf ps x)
+let multinomialLogPmf : [Float] -> Int -> [Int] -> Float =
+  lam ps. lam n. lam x.
+  -- NOTE(vipa, 2026-12-09): Stan infers `n` from `ps`, but we still
+  -- want to check that the given `n` is valid and fits the data, so
+  -- we do that here.
+  if lti n 0 then error "multinomialLogPmf: number of trials must be non-negative" else
+  let lp = externalMultinomialLogPmf x ps in
+  if eqi n (foldl addi 0 x) then lp else negf inf
+let multinomialPmf : [Float] -> Int -> [Int] -> Float =
+  lam ps. lam n. lam x. exp (multinomialLogPmf ps n x)
 let multinomialSample : [Float] -> Int -> [Int] =
   lam ps. lam n. externalMultinomialSample ps n
 
@@ -351,11 +357,14 @@ utest gammaCdf 1. 2. 0.5 with 0.632120558829 using _eqf in
 utest gammaSample 1. 1000000. with 0. using lam a. lam b. and (geqf a 0.) (ltf a 0.01) in
 
 -- Testing Multinomial and Categorical
-utest multinomialPmf [0.1, 0.3, 0.6] [-1,1,0] with 0. using _eqf in
+utest multinomialPmf [0.1, 0.3, 0.6] 0 [-1,1,0] with 0. using _eqf in
+utest multinomialPmf [0.1, 0.3, 0.6] 2 [0,1,0] with 0. using _eqf in
+utest multinomialPmf [0.1, 0.3, 0.6] 1 [0,1] with 0. using _eqf in
+utest multinomialPmf [0.1, 0.3, 0.6] 1 [0,1,0,0] with 0. using _eqf in
 
-utest multinomialLogPmf [0.1, 0.3, 0.6] [0,1,0] with log 0.3 using _eqf in
-utest multinomialPmf [0.1, 0.3, 0.6] [0,0,1] with 0.6 using _eqf in
-utest multinomialPmf [0.1, 0.3, 0.6] [0,2,3] with 0.1944 using _eqf in
+utest multinomialLogPmf [0.1, 0.3, 0.6] 1 [0,1,0] with log 0.3 using _eqf in
+utest multinomialPmf [0.1, 0.3, 0.6] 1 [0,0,1] with 0.6 using _eqf in
+utest multinomialPmf [0.1, 0.3, 0.6] 5 [0,2,3] with 0.1944 using _eqf in
 utest multinomialSample [0.2, 0.8] 3 with [] using
     lam l. lam r. match l with [v1,v2] then eqi (addi v1 v2) 3 else false in
 

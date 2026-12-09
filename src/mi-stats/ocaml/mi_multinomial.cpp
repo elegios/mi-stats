@@ -17,7 +17,7 @@ extern "C" CAMLprim value mi_multinomial_lpmf_wrapped(value y, value theta) {
   })));
 }
 
-extern "C" CAMLprim value mi_multinomial_rng_unwrapped(value theta, value N, value mt) {
+extern "C" CAMLprim value mi_multinomial_rng_unwrapped(value theta, intnat N, value mt) {
   std::vector<int> tmp = mi_catch([&] { return mi_multinomial_rng(arrayf2vector(theta), N, Mi_rng_val(mt)); });
   value tmp2 = caml_alloc(tmp.size(), 0);
   for(int i = 0; i < tmp.size(); i++) {
