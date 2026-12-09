@@ -9,12 +9,16 @@
 #include <caml/custom.h>
 #include <caml/fail.h>
 
-Eigen::ArrayX<double> arrayf2vector(value arrayf) {
-  Eigen::ArrayX<double> vec(Wosize_val(arrayf));
-  for(int i = 0; i < Wosize_val(arrayf); ++i) {
-    vec[i] = Double_array_field(arrayf, i);
-  }
-  return vec;
+#if !defined(FLAT_FLOAT_ARRAY) || defined(ARCH_ALIGN_DOUBLE)
+#error "mi-stats: arrayf_view assumes flat, 8-byte-aligned float arrays"
+#endif
+
+// A read-only view of an OCaml float array, without copying. The GC
+// may move the array, so the view must not be used after anything
+// that can allocate on the OCaml heap.
+Eigen::Map<const Eigen::ArrayXd> arrayf_view(value arrayf) {
+  return Eigen::Map<const Eigen::ArrayXd>(
+    reinterpret_cast<const double *>(arrayf), Wosize_val(arrayf) / Double_wosize);
 }
 
 std::vector<int> arrayi2vector(value arrayi) {

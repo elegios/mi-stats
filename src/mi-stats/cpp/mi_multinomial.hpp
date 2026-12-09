@@ -14,13 +14,13 @@
 // than in theta), so we re-check theta with an outcome that is
 // certainly valid: bad parameters still throw, otherwise the outcome
 // was outside the support.
-inline double mi_multinomial_lpmf_outside_support(const Eigen::ArrayX<double> &theta) {
+inline double mi_multinomial_lpmf_outside_support(const Eigen::Ref<const Eigen::ArrayXd> &theta) {
   std::vector<int> tmp(theta.size(), 1);
   stan::math::multinomial_lpmf(tmp, theta);
   return -static_cast<double>(INFINITY);
 }
 
-inline double mi_multinomial_lpmf(std::vector<int> y, Eigen::ArrayX<double> theta) {
+inline double mi_multinomial_lpmf(std::vector<int> y, const Eigen::Ref<const Eigen::ArrayXd> &theta) {
   try {
     return stan::math::multinomial_lpmf(y, theta);
   }
@@ -32,7 +32,7 @@ inline double mi_multinomial_lpmf(std::vector<int> y, Eigen::ArrayX<double> thet
   }
 }
 
-inline std::vector<int> mi_multinomial_rng(Eigen::ArrayX<double> theta, int N, mi_rng &rng) {
+inline std::vector<int> mi_multinomial_rng(const Eigen::Ref<const Eigen::ArrayXd> &theta, int N, mi_rng &rng) {
   return stan::math::multinomial_rng(theta, N, rng);
 }
 
