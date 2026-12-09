@@ -19,6 +19,20 @@ let miStatsExtMap =
   use OCamlTypeAst in
   mapFromSeq cmpString
   [
+    ("externalLogGamma", [
+      { expr = "Mi_stats.mi_lgamma",
+        ty = tyarrows_ [tyfloat_, tyfloat_],
+        libraries = ["mi_stats"],
+        cLibraries = []
+      }
+    ]),
+    ("externalLogCombination", [
+      { expr = "Mi_stats.mi_binomial_coefficient_log",
+        ty = tyarrows_ [tyint_, tyint_, tyfloat_],
+        libraries = ["mi_stats"],
+        cLibraries = []
+      }
+    ]),
     ("externalBernoulliLogPmf", [
       { expr = "Mi_stats.mi_bernoulli_lpmf",
         ty = tyarrows_ [tybool_, tyfloat_, tyfloat_],

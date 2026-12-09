@@ -11,6 +11,13 @@ include "float.mc"
 include "seq.mc"
 include "ext/math-ext.mc"
 
+-- Special functions
+external externalLogGamma : Float -> Float
+let logGamma : Float -> Float = lam x. externalLogGamma x
+-- log (n choose k)
+external externalLogCombination : Int -> Int -> Float
+let logCombination : Int -> Int -> Float = lam n. lam k. externalLogCombination n k
+
 -- Bernoulli
 external externalBernoulliLogPmf : Bool -> Float -> Float
 external externalBernoulliSample ! : Float -> Bool
@@ -279,6 +286,14 @@ let absf = lam f. maxf f (negf f) in
 let eqfApprox = lam epsilon. lam r. lam l.
   if leqf (absf (subf r l)) epsilon then true else false in
 let _eqf = eqfApprox 1e-11 in
+
+-- Testing special functions
+utest logGamma 3. with log 2. using _eqf in
+utest logGamma 0.5 with 0.572364942924700 using _eqf in
+utest logGamma 10. with log 362880. using _eqf in
+utest logCombination 4 2 with log 6. using _eqf in
+utest logCombination 10 3 with log 120. using _eqf in
+utest logCombination 5 0 with 0. using _eqf in
 
 -- Testing Bernoulli
 utest bernoulliPmf 0.3 false with 0.7 using _eqf in

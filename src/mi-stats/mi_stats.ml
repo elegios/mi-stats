@@ -6,6 +6,11 @@ let global_rng = ref (create_rng 0)
 
 let mi_set_seed : int -> unit = fun seed -> global_rng := create_rng seed
 
+external mi_lgamma : (float [@unboxed]) -> (float [@unboxed])
+  = "mi_lgamma_wrapped" "mi_lgamma_unwrapped" [@@noalloc]
+external mi_binomial_coefficient_log : (int [@untagged]) -> (int [@untagged]) -> (float [@unboxed])
+  = "mi_binomial_coefficient_log_wrapped" "mi_binomial_coefficient_log_unwrapped" [@@noalloc]
+
 external mi_bernoulli_lpmf : bool -> (float [@unboxed]) -> (float [@unboxed])
   = "mi_bernoulli_lpmf_wrapped" "mi_bernoulli_lpmf_unwrapped" [@@noalloc]
 external mi_bernoulli_rng : (float [@unboxed]) -> mi_rng -> bool
