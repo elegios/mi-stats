@@ -4,6 +4,7 @@
 #include "./ocaml/mi_beta.cpp"
 #include "./ocaml/mi_beta_binomial.cpp"
 #include "./ocaml/mi_binomial.cpp"
+#include "./ocaml/mi_categorical.cpp"
 #include "./ocaml/mi_chi_square.cpp"
 #include "./ocaml/mi_discrete_range.cpp"
 #include "./ocaml/mi_error.cpp"

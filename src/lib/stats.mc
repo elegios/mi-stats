@@ -8,6 +8,7 @@
 include "math.mc"
 include "bool.mc"
 include "float.mc"
+include "seq.mc"
 include "ext/math-ext.mc"
 
 -- Bernoulli
@@ -58,6 +59,23 @@ let binomialPmf : Int -> Float -> Int -> Float = lam n. lam theta. lam x.
   exp (binomialLogPmf n theta x)
 let binomialSample = lam n:Int. lam theta:Float.
   externalBinomialSample n theta
+
+-- Categorical, with event probabilities p, 1-based (as in Stan)
+external externalCategoricalSample ! : [Float] -> Int
+-- Partially applying to p performs the check of p only once.
+let categoricalLogPmf : [Float] -> Int -> Float = lam p.
+  let inUnit = lam x. and (geqf x 0.) (leqf x 1.) in
+  -- Same check and tolerance as Stan's simplex check, written to reject NaN
+  if not (and (forAll inUnit p) (leqf (absf (subf (foldl addf 0. p) 1.)) 1e-8)) then
+    error "ERROR(mi-stats): categoricalLogPmf: p is not a valid simplex"
+  else lam x.
+    if or (lti x 1) (gti x (length p)) then negf inf
+    else log (get p (subi x 1))
+let categoricalPmf : [Float] -> Int -> Float = lam p.
+  let f = categoricalLogPmf p in
+  lam x. exp (f x)
+let categoricalSample : [Float] -> Int = lam p.
+  externalCategoricalSample p
 
 -- Chi-square, with degrees of freedom nu (as in Stan)
 external externalChiSquareLogPdf : Float -> Float -> Float
@@ -207,6 +225,22 @@ let geometricLogPmf : Float -> Int -> Float = lam p. lam x.
 let geometricPmf : Float -> Int -> Float = lam p. lam x.
   exp (geometricLogPmf p x)
 
+-- Tree inference categorical: a categorical over the pairs in pairSets
+let indexOfUnion = lam pairSets. lam u.
+  recursive let helper = lam i.
+    if eqi i (length pairSets) then negi 1
+    else let v = get pairSets i in
+      if eqSeq eqi v u then i else helper (addi i 1)
+  in helper 0
+
+let treeInferenceCategoricalPmf = lam p. lam pairSets. lam x.
+  let idx = indexOfUnion pairSets x in
+  if lti idx 0 then 0.0 else get p idx
+
+let treeInferenceCategoricalLogPmf = lam p. lam pairSets. lam x. log (treeInferenceCategoricalPmf p pairSets x)
+let treeInferenceCategoricalSample = lam p. lam pairSets.
+  get pairSets (subi (categoricalSample p) 1)
+
 -- Lomax is a Pareto type 2 with mu = 0
 let lomaxLogPdf : Float -> Float -> Float -> Float = lam lambda. lam alpha. lam x.
   paretoType2LogPdf 0. lambda alpha x
@@ -295,6 +329,16 @@ utest betaBinomialPmf 4 1. 2. 0 with 0.333333333333 using _eqf in
 utest exp (betaBinomialLogPmf 5 1. 1. 2) with 0.166666666667 using _eqf in
 utest betaBinomialSample 3 2. 3. with 0 using lam a. lam b. and (geqi a 0) (leqi a 3) in
 
+-- Testing Categorical (1-based)
+utest categoricalLogPmf [0.3, 0.2, 0.5] 3 with log 0.5 using _eqf in
+utest categoricalPmf [0.1, 0.3, 0.6] 3 with 0.6 using _eqf in
+utest categoricalPmf [0.1, 0.3, 0.6] 2 with 0.3 using _eqf in
+utest categoricalPmf [0.1, 0.3, 0.6] 0 with 0. using _eqf in
+utest categoricalPmf [0.1, 0.3, 0.6] 4 with 0. using _eqf in
+utest categoricalLogPmf [0.1, 0.3, 0.6] 0 with negf inf using eqf in
+utest categoricalSample [0.1, 0.4, 0.2, 0.3] with 0 using lam a. lam. and (geqi a 1) (leqi a 4) in
+utest categoricalSample [0., 1., 0.] with 2 in
+
 -- Testing Chi-square (the values distinguish nu from other degrees of freedom)
 utest chiSquarePdf 2. -1. with 0. using _eqf in
 utest chiSquarePdf 2. 0. with 0.5 using _eqf in
@@ -356,7 +400,7 @@ utest gammaCdf 2. 3. 1. with 0.800851726529 using _eqf in
 utest gammaCdf 1. 2. 0.5 with 0.632120558829 using _eqf in
 utest gammaSample 1. 1000000. with 0. using lam a. lam b. and (geqf a 0.) (ltf a 0.01) in
 
--- Testing Multinomial and Categorical
+-- Testing Multinomial
 utest multinomialPmf [0.1, 0.3, 0.6] 0 [-1,1,0] with 0. using _eqf in
 utest multinomialPmf [0.1, 0.3, 0.6] 2 [0,1,0] with 0. using _eqf in
 utest multinomialPmf [0.1, 0.3, 0.6] 1 [0,1] with 0. using _eqf in
@@ -453,6 +497,22 @@ utest reciprocalLogPdf 1. 2. 2.5 with negf inf using leqf in
 utest exp (reciprocalLogPdf 4. 6. 5.) with 0.493260692475 using _eqf in
 utest reciprocalPdf 4. 6. 5. with 0.493260692475 using _eqf in
 utest reciprocalSample 0.5 0.7 with 0.5 using lam a. lam. and (geqf a 0.5) (leqf a 0.7) in
+
+-- Testing treeInferenceCategorical
+let pairSetsTest = [[0,1],[1,2],[2,3]] in
+let pTest = [0.2, 0.5, 0.3] in
+utest indexOfUnion pairSetsTest [0,1] with 0 using eqi in
+utest indexOfUnion pairSetsTest [1,2] with 1 using eqi in
+utest indexOfUnion pairSetsTest [2,3] with 2 using eqi in
+utest indexOfUnion pairSetsTest [9,9] with negi 1 using eqi in
+utest treeInferenceCategoricalPmf pTest pairSetsTest [2,3] with 0.3 using _eqf in
+utest treeInferenceCategoricalPmf pTest pairSetsTest [9,9] with 0.0 using _eqf in
+utest treeInferenceCategoricalLogPmf pTest pairSetsTest [0,1] with log 0.2 using _eqf in
+utest treeInferenceCategoricalLogPmf pTest pairSetsTest [9,9] with negf inf using eqf in
+utest let s = treeInferenceCategoricalSample pTest pairSetsTest in
+  any (lam x. eqSeq eqi x s) pairSetsTest
+with true in
+utest treeInferenceCategoricalSample [0., 0., 1.] pairSetsTest with [2,3] in
 
 -- Testing seed
 utest miStatsSetSeed 0; normalSample 0. 1.; normalSample 0. 1.

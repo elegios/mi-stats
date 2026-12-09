@@ -75,6 +75,13 @@ let miStatsExtMap =
         cLibraries = []
       }
     ]),
+    ("externalCategoricalSample", [
+      { expr = "Mi_stats.mi_categorical_rng_",
+        ty = tyarrows_ [otyarray_ tyfloat_, tyint_],
+        libraries = ["mi_stats"],
+        cLibraries = []
+      }
+    ]),
     ("externalChiSquareLogPdf", [
       { expr = "Mi_stats.mi_chi_square_lpdf",
         ty = tyarrows_ [tyfloat_, tyfloat_, tyfloat_],

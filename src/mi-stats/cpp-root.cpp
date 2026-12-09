@@ -4,6 +4,7 @@
 #include "./cpp/mi_beta.hpp"
 #include "./cpp/mi_beta_binomial.hpp"
 #include "./cpp/mi_binomial.hpp"
+#include "./cpp/mi_categorical.hpp"
 #include "./cpp/mi_chi_square.hpp"
 #include "./cpp/mi_discrete_range.hpp"
 #include "./cpp/mi_exponential.hpp"
