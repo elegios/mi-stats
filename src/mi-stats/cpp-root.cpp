@@ -7,6 +7,7 @@
 #include "./cpp/mi_binomial_coefficient_log.hpp"
 #include "./cpp/mi_categorical.hpp"
 #include "./cpp/mi_chi_square.hpp"
+#include "./cpp/mi_dirichlet.hpp"
 #include "./cpp/mi_discrete_range.hpp"
 #include "./cpp/mi_exponential.hpp"
 #include "./cpp/mi_gamma.hpp"

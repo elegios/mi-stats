@@ -53,6 +53,12 @@ external mi_discrete_range_rng : (int [@untagged]) -> (int [@untagged]) -> mi_rn
   = "mi_discrete_range_rng_wrapped" "mi_discrete_range_rng_unwrapped" [@@noalloc]
 let mi_discrete_range_rng_ : int -> int -> int = fun lower upper -> mi_discrete_range_rng lower upper !global_rng
 
+external mi_dirichlet_lpdf : float array -> float array -> (float [@unboxed])
+  = "mi_dirichlet_lpdf_wrapped" "mi_dirichlet_lpdf_unwrapped" [@@noalloc]
+external mi_dirichlet_rng : float array -> mi_rng -> float array
+  = "mi_dirichlet_rng_wrapped" "mi_dirichlet_rng_unwrapped"
+let mi_dirichlet_rng_ : float array -> float array = fun alpha -> mi_dirichlet_rng alpha !global_rng
+
 external mi_exponential_lpdf : (float [@unboxed]) -> (float [@unboxed]) -> (float [@unboxed])
   = "mi_exponential_lpdf_wrapped" "mi_exponential_lpdf_unwrapped" [@@noalloc]
 external mi_exponential_rng : (float [@unboxed]) -> mi_rng -> (float [@unboxed])

@@ -117,6 +117,20 @@ let miStatsExtMap =
         cLibraries = []
       }
     ]),
+    ("externalDirichletLogPdf", [
+      { expr = "Mi_stats.mi_dirichlet_lpdf",
+        ty = tyarrows_ [otyarray_ tyfloat_, otyarray_ tyfloat_, tyfloat_],
+        libraries = ["mi_stats"],
+        cLibraries = []
+      }
+    ]),
+    ("externalDirichletSample", [
+      { expr = "Mi_stats.mi_dirichlet_rng_",
+        ty = tyarrows_ [otyarray_ tyfloat_, otyarray_ tyfloat_],
+        libraries = ["mi_stats"],
+        cLibraries = []
+      }
+    ]),
     ("externalDiscreteRangeLogPmf", [
       { expr = "Mi_stats.mi_discrete_range_lpmf",
         ty = tyarrows_ [tyint_, tyint_, tyint_, tyfloat_],

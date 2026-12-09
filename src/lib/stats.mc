@@ -18,6 +18,11 @@ let logGamma : Float -> Float = lam x. externalLogGamma x
 external externalLogCombination : Int -> Int -> Float
 let logCombination : Int -> Int -> Float = lam n. lam k. externalLogCombination n k
 
+-- Same check and tolerance as Stan's simplex check, written to reject NaN
+let _isSimplex : [Float] -> Bool = lam p.
+  let inUnit = lam x. and (geqf x 0.) (leqf x 1.) in
+  and (forAll inUnit p) (leqf (absf (subf (foldl addf 0. p) 1.)) 1e-8)
+
 -- Bernoulli
 external externalBernoulliLogPmf : Bool -> Float -> Float
 external externalBernoulliSample ! : Float -> Bool
@@ -71,9 +76,7 @@ let binomialSample = lam n:Int. lam theta:Float.
 external externalCategoricalSample ! : [Float] -> Int
 -- Partially applying to p performs the check of p only once.
 let categoricalLogPmf : [Float] -> Int -> Float = lam p.
-  let inUnit = lam x. and (geqf x 0.) (leqf x 1.) in
-  -- Same check and tolerance as Stan's simplex check, written to reject NaN
-  if not (and (forAll inUnit p) (leqf (absf (subf (foldl addf 0. p) 1.)) 1e-8)) then
+  if not (_isSimplex p) then
     error "ERROR(mi-stats): categoricalLogPmf: p is not a valid simplex"
   else lam x.
     if or (lti x 1) (gti x (length p)) then negf inf
@@ -103,6 +106,16 @@ let chiSquareCdf : Float -> Float -> Float = lam nu. lam x.
   externalChiSquareCdf x nu
 let chiSquareSample : Float -> Float = lam nu.
   externalChiSquareSample nu
+
+-- Dirichlet, with concentration parameters alpha
+external externalDirichletLogPdf : [Float] -> [Float] -> Float
+external externalDirichletSample ! : [Float] -> [Float]
+let dirichletLogPdf : [Float] -> [Float] -> Float = lam alpha. lam theta.
+  externalDirichletLogPdf theta alpha
+let dirichletPdf : [Float] -> [Float] -> Float = lam alpha. lam theta.
+  exp (dirichletLogPdf alpha theta)
+let dirichletSample : [Float] -> [Float] = lam alpha.
+  externalDirichletSample alpha
 
 -- Discrete range, uniform over the integers lower, ..., upper (inclusive, as in Stan)
 external externalDiscreteRangeLogPmf : Int -> Int -> Int -> Float
@@ -372,6 +385,20 @@ utest exp (chiSquareLogPdf 4. 2.) with 0.183939720586 using _eqf in
 utest chiSquareCdf 2. 1. with 0.393469340287 using _eqf in
 utest chiSquareCdf 4. 2. with 0.264241117657 using _eqf in
 utest chiSquareSample 2. with 0. using lam a. lam b. geqf a 0. in
+
+-- Testing Dirichlet
+utest dirichletLogPdf [1.5, 1.5, 1.5] [0.5, 0.25, 0.25] with 1.08321533235 using _eqf in
+utest dirichletPdf [1.0, 1.0, 2.0] [0.01, 0.01, 0.98] with 5.88 using _eqf in
+utest dirichletPdf [1.0, 2.0] [0.0, 1.0] with 2. using _eqf in
+utest dirichletPdf [1.0, 1.0, 1.0] [0.0, 0.5, 0.5] with 2. using _eqf in
+utest dirichletPdf [2.0, 2.0] [0.0, 1.0] with 0. using _eqf in
+utest dirichletPdf [1.5, 1.5] [0.5, 0.6] with 0. using _eqf in
+utest dirichletPdf [1.5, 1.5] [0.5, 0.25, 0.25] with 0. using _eqf in
+utest dirichletPdf [1.5, 1.5] [1.5, negf 0.5] with 0. using _eqf in
+utest dirichletSample [5.0, 5.0, 5.0] with [0.] using
+  lam l. lam. and (eqi (length l) 3) (_eqf (foldl addf 0. l) 1.0) in
+utest dirichletSample [0.1, 0.2] with [0.] using
+  lam l. lam. and (forAll (lam x. and (geqf x 0.) (leqf x 1.)) l) (_eqf (foldl addf 0. l) 1.0) in
 
 -- Testing Discrete range (the values distinguish lower and upper, with both bounds inclusive)
 utest discreteRangePmf 3 7 8 with 0. using _eqf in
