@@ -286,8 +286,8 @@ let reciprocalPdf : Float -> Float -> Float -> Float = lam a. lam b. lam x.
 -- Seed
 external externalMiStatsSetSeed ! : Int -> ()
 -- Sets the seed used by the sampling functions in this file. Note
--- that this is independent of the seed set by `setSeed` in
--- `ext/dist-ext.mc` in the standard library.
+-- that this is independent of the seed set by the `randSetSeed`
+-- intrinsic.
 let miStatsSetSeed : Int -> () = lam seed.
   externalMiStatsSetSeed seed
 
