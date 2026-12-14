@@ -18,4 +18,5 @@
 #include "./cpp/mi_pareto_type_2.hpp"
 #include "./cpp/mi_poisson.hpp"
 #include "./cpp/mi_rng.hpp"
+#include "./cpp/mi_standard_gamma.hpp"
 #include "./cpp/mi_uniform.hpp"

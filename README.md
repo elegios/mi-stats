@@ -8,7 +8,9 @@ The repository contains:
 
 - `src/mi-stats/`: the `mi_stats` OCaml library, with the needed parts
   of Stan Math (and its dependencies Eigen and Boost) vendored under
-  `vendor/`. Their licenses are in `licenses/`.
+  `vendor/`. Their licenses are in `licenses/`. The gamma sampler in
+  `cpp/distributions/mi_standard_gamma.hpp` is derived from NumPy,
+  under the BSD 3-clause license reproduced in that file.
 - `src/lib/stats.mc`: `external` declarations exposing the library to
   MCore, along with wrapper functions (`normalSample`,
   `bernoulliLogPmf`, `miStatsSetSeed`, etc.).
