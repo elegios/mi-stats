@@ -89,6 +89,13 @@ let miStatsExtMap =
         cLibraries = []
       }
     ]),
+    ("externalCategoricalLogPmf", [
+      { expr = "Mi_stats.mi_categorical_lpmf",
+        ty = tyarrows_ [tyint_, otyarray_ tyfloat_, tyfloat_],
+        libraries = ["mi_stats"],
+        cLibraries = []
+      }
+    ]),
     ("externalCategoricalSample", [
       { expr = "Mi_stats.mi_categorical_rng_",
         ty = tyarrows_ [otyarray_ tyfloat_, tyint_],

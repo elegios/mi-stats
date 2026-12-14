@@ -35,6 +35,8 @@ external mi_binomial_rng : (int [@untagged]) -> (float [@unboxed]) -> mi_rng -> 
   = "mi_binomial_rng_wrapped" "mi_binomial_rng_unwrapped" [@@noalloc]
 let mi_binomial_rng_ : int -> float -> int = fun n p -> mi_binomial_rng n p !global_rng
 
+external mi_categorical_lpmf : (int [@untagged]) -> float array -> (float [@unboxed])
+  = "mi_categorical_lpmf_wrapped" "mi_categorical_lpmf_unwrapped" [@@noalloc]
 external mi_categorical_rng : float array -> mi_rng -> int
   = "mi_categorical_rng_wrapped" "mi_categorical_rng_unwrapped" [@@noalloc]
 let mi_categorical_rng_ : float array -> int = fun theta -> mi_categorical_rng theta !global_rng

@@ -18,11 +18,6 @@ let logGamma : Float -> Float = lam x. externalLogGamma x
 external externalLogCombination : Int -> Int -> Float
 let logCombination : Int -> Int -> Float = lam n. lam k. externalLogCombination n k
 
--- Same check and tolerance as Stan's simplex check, written to reject NaN
-let _isSimplex : [Float] -> Bool = lam p.
-  let inUnit = lam x. and (geqf x 0.) (leqf x 1.) in
-  and (forAll inUnit p) (leqf (absf (subf (foldl addf 0. p) 1.)) 1e-8)
-
 -- Bernoulli
 external externalBernoulliLogPmf : Bool -> Float -> Float
 external externalBernoulliSample ! : Float -> Bool
@@ -73,17 +68,17 @@ let binomialSample = lam n:Int. lam theta:Float.
   externalBinomialSample n theta
 
 -- Categorical, with event probabilities p, 1-based (as in Stan)
+external externalCategoricalLogPmf : Int -> [Float] -> Float
 external externalCategoricalSample ! : [Float] -> Int
--- Partially applying to p performs the check of p only once.
-let categoricalLogPmf : [Float] -> Int -> Float = lam p.
-  if not (_isSimplex p) then
-    error "ERROR(mi-stats): categoricalLogPmf: p is not a valid simplex"
-  else lam x.
-    if or (lti x 1) (gti x (length p)) then negf inf
-    else log (get p (subi x 1))
-let categoricalPmf : [Float] -> Int -> Float = lam p.
-  let f = categoricalLogPmf p in
-  lam x. exp (f x)
+let categoricalLogPmf : [Float] -> Int -> Float = lam p. lam x.
+  externalCategoricalLogPmf x p
+let categoricalPmf : [Float] -> Int -> Float = lam p. lam x.
+  exp (categoricalLogPmf p x)
+-- Does not check that p is a simplex, which makes it O(1) rather than
+-- O(length p); only for callers that already know p is valid.
+let unsafeCategoricalLogPmf : [Float] -> Int -> Float = lam p. lam x.
+  if or (lti x 1) (gti x (length p)) then negf inf
+  else log (get p (subi x 1))
 let categoricalSample : [Float] -> Int = lam p.
   externalCategoricalSample p
 
@@ -364,6 +359,11 @@ utest categoricalPmf [0.1, 0.3, 0.6] 2 with 0.3 using _eqf in
 utest categoricalPmf [0.1, 0.3, 0.6] 0 with 0. using _eqf in
 utest categoricalPmf [0.1, 0.3, 0.6] 4 with 0. using _eqf in
 utest categoricalLogPmf [0.1, 0.3, 0.6] 0 with negf inf using eqf in
+utest unsafeCategoricalLogPmf [0.3, 0.2, 0.5] 3 with log 0.5 using _eqf in
+utest unsafeCategoricalLogPmf [0.3, 0.2, 0.5] 0 with negf inf using eqf in
+utest unsafeCategoricalLogPmf [0.3, 0.2, 0.5] 4 with negf inf using eqf in
+-- no simplex check
+utest unsafeCategoricalLogPmf [0.5, 0.6] 2 with log 0.6 using _eqf in
 utest categoricalSample [0.1, 0.4, 0.2, 0.3] with 0 using lam a. lam. and (geqi a 1) (leqi a 4) in
 utest categoricalSample [0., 1., 0.] with 2 in
 
